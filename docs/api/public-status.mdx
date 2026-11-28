@@ -1,0 +1,137 @@
+---
+title: "Public status"
+description: "GET /api/public/status: an optional read-only JSON feed of host metrics and service up/down counts."
+icon: "activity"
+---
+
+`/api/public/status` exposes a small, read-only summary of the host for status pages, uptime monitors, or mobile alert clients. It is **disabled by default**. It never includes `.env` contents, commit SHAs, webhook secrets, or settings.
+
+## Enable it
+
+<Steps>
+  <Step title="Open Settings">
+    Go to **Settings > PUBLIC_STATUS_ENDPOINT** and set **STATUS: ENABLED**.
+  </Step>
+  <Step title="Optionally set a token">
+    Enter a value in **OPTIONAL_ACCESS_TOKEN (Bearer or ?token=)**, or press **GEN** for a random one. Leave it blank for open read-only access.
+  </Step>
+  <Step title="Save and test">
+    Press **SAVE_STATUS_CONFIG**, then **TEST** to see the live response.
+  </Step>
+</Steps>
+
+<Frame caption="Settings page with the public status endpoint.">
+  <img src="/settings.png" alt="Settings page" />
+</Frame>
+
+The same settings can be changed with `PUT /api/settings/public-status`. See [Settings endpoints](/api/endpoints#settings).
+
+## `GET /api/public/status`
+
+No session needed. When a token is configured, send it in one of these ways:
+
+<ParamField header="Authorization" type="string">
+  `Bearer <token>`. Takes precedence over the query parameter.
+</ParamField>
+<ParamField query="token" type="string">
+  The token as a query parameter, for clients that cannot set headers. Query strings can end up in proxy and browser logs, so prefer the header.
+</ParamField>
+
+<RequestExample>
+
+```bash Header
+curl -s -H 'Authorization: Bearer <token>' https://panel.example.com/api/public/status
+```
+
+```bash Query
+curl -s 'https://panel.example.com/api/public/status?token=<token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "status": "operational",
+  "timestamp": "2026-11-21T18:00:00.000Z",
+  "panel": { "name": "AerosPanel", "version": "2.0.0" },
+  "host": { "hostname": "celeron-homelab", "uptime": 412800 },
+  "metrics": {
+    "cpuPercent": 4,
+    "memoryPercent": 19.2,
+    "memoryUsedMb": 786,
+    "memoryTotalMb": 4096,
+    "storagePercent": 28.4,
+    "temperatureC": 43.5
+  },
+  "services": {
+    "total": 3,
+    "up": 3,
+    "down": 0,
+    "items": [
+      { "name": "Discord Bot", "service_name": "discord-bot", "status": "active" }
+    ]
+  }
+}
+```
+
+```json 401
+{ "error": "Invalid or missing status token" }
+```
+
+```json 404
+{ "error": "Public status endpoint is disabled" }
+```
+
+</ResponseExample>
+
+### Response fields
+
+<ResponseField name="status" type="string">
+  `operational` when every service is active or there are none, `down` when none is active, `degraded` otherwise.
+</ResponseField>
+<ResponseField name="timestamp" type="string">
+  ISO 8601 time the payload was built.
+</ResponseField>
+<ResponseField name="panel" type="object">
+  <Expandable title="properties">
+    <ResponseField name="name" type="string">Always `AerosPanel`.</ResponseField>
+    <ResponseField name="version" type="string">Feed format version.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="host" type="object">
+  <Expandable title="properties">
+    <ResponseField name="hostname" type="string">The host name.</ResponseField>
+    <ResponseField name="uptime" type="number">System uptime in seconds.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="metrics" type="object">
+  <Expandable title="properties">
+    <ResponseField name="cpuPercent" type="number">CPU usage percentage.</ResponseField>
+    <ResponseField name="memoryPercent" type="number">Memory used, one decimal.</ResponseField>
+    <ResponseField name="memoryUsedMb" type="number">Memory used in MB.</ResponseField>
+    <ResponseField name="memoryTotalMb" type="number">Total memory in MB.</ResponseField>
+    <ResponseField name="storagePercent" type="number">Root filesystem used, one decimal.</ResponseField>
+    <ResponseField name="temperatureC" type="number | null">`thermal_zone0` temperature, or `null` if the host does not expose it.</ResponseField>
+  </Expandable>
+</ResponseField>
+<ResponseField name="services" type="object">
+  <Expandable title="properties">
+    <ResponseField name="total" type="number">Number of projects.</ResponseField>
+    <ResponseField name="up" type="number">Projects whose unit is `active`.</ResponseField>
+    <ResponseField name="down" type="number">`total - up`.</ResponseField>
+    <ResponseField name="items" type="object[]">`name`, `service_name`, and `status` (the `systemctl is-active` result) for each project.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Behavior
+
+- **Caching:** the payload is cached for 2 seconds. Saving the settings clears the cache.
+- **CORS:** responses carry `Access-Control-Allow-Origin: *`, so a status page on another domain can fetch it from the browser. `OPTIONS` preflight allows `GET` and the `Authorization` header.
+- **No caching downstream:** `Cache-Control: no-store`.
+- **Token check:** compared with `crypto.timingSafeEqual`.
+
+<Note>
+  With no token set, anyone who can reach the panel can read the feed. It reveals the hostname, load figures, and project and service names. Set a token if the panel is reachable from the internet.
+</Note>
