@@ -1,8 +1,11 @@
 # AerosPanel
 
 [![CI](https://github.com/DevModee/Aeros-Panel/actions/workflows/ci.yml/badge.svg)](https://github.com/DevModee/Aeros-Panel/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-mintlify-0087cc)](https://aeros-c1d071c8.mintlify.app)
 
 A lightweight control panel to self-host apps on an old PC, without Docker.
+
+Full documentation: **[aeros-c1d071c8.mintlify.app](https://aeros-c1d071c8.mintlify.app)** (installation, guides, security, and API reference).
 
 It runs as a single Node.js process on Debian/Ubuntu and talks directly to Linux `/sys/class/` sensors, `systemctl`, and `journalctl`, with no background polling overhead when idle.
 
