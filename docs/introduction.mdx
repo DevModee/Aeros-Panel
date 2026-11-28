@@ -1,0 +1,114 @@
+---
+title: "Introduction"
+description: "A lightweight control panel to self-host apps on an old PC or small VPS, without Docker."
+icon: "rocket"
+---
+
+AerosPanel is an open-source control panel for Debian and Ubuntu hosts. It manages your apps as native `systemd` services, deploys them from Git, and shows hardware telemetry read directly from Linux `/sys/class/`. It runs as a single Node.js process and does not need Docker.
+
+It targets hardware where every megabyte counts: an old laptop with 2 to 4 GB of RAM, a Celeron mini PC, or a small VPS.
+
+<Frame caption="Dashboard with CPU, memory, storage, thermal zone, and battery readings.">
+  <img src="/dashboard.png" alt="AerosPanel dashboard" />
+</Frame>
+
+## Single-process architecture
+
+In production, one Express process does everything:
+
+- Serves the REST API under `/api`.
+- Serves the authenticated WebSocket log stream at `/ws`.
+- Serves the prebuilt React frontend from `frontend/dist`.
+
+There is no separate web server, database server, queue, or agent. State lives in one SQLite file (`aeros.db`). Service control goes through `systemctl`, logs come from `journalctl`, and sensors are read from `/sys/class/` on request.
+
+AerosPanel runs no background polling daemons. Telemetry, service status, and remote access checks run only when a page asks for them. Short in-memory caches (1 second for metrics, 30 seconds for host facts and remote access probes) absorb bursts from open browser tabs. While the dashboard is open, the browser refreshes metrics every 5 seconds. Close the tab and the panel goes idle.
+
+## Measured footprint
+
+Measured on an Intel Celeron N3060 @ 1.60 GHz with 4 GB RAM, Debian 13 (trixie), Node.js v20, managing 8 `systemd` services:
+
+| Metric | Value |
+| :--- | :--- |
+| Idle cgroup memory (`systemctl status aeros-panel`) | **27.1 MB** (peak 34.7 MB) |
+| `RssAnon` | 17.8 MB |
+| Total RSS from `ps` (includes shared Node binary pages) | ~61 MB |
+| Processes | 1 (11 tasks) |
+| Docker | Not used |
+
+Check it on your own machine at any time:
+
+```bash
+systemctl status aeros-panel
+```
+
+## Comparison
+
+| | AerosPanel (measured) | Docker + Portainer | Coolify | Pterodactyl |
+| :--- | :--- | :--- | :--- | :--- |
+| Idle RAM | 27.1 MB cgroup (~61 MB total RSS, 1 process) | ~250 to 450 MB (`dockerd` + container) | ~1.5 to 2.5 GB+ (Docker + DB + proxy) | ~600 MB to 1.2 GB (Panel + Wings + DB + Redis) |
+| Docker required | No | Yes | Yes | Yes |
+| Background polling daemons | None, on demand only | Yes | Yes | Yes |
+| Native `systemd` services | Yes, with templates | No | No | No |
+| Hardware sensors (`/sys/class/`) | Native (CPU, RAM, temperature, battery) | External agent | Limited | No |
+| Git deploy with live logs | Yes, WebSocket terminal | Manual or GitOps add-on | Yes | Manual |
+| Target hardware | Old Celeron, 2 to 4 GB RAM laptop, small VPS | Mid-range homelab | 4+ GB RAM VPS | Dedicated game server |
+
+<Note>
+  Only the AerosPanel column was measured on the hardware above. The other columns are typical published figures for those stacks.
+</Note>
+
+## What it does
+
+<Columns cols={2}>
+  <Card title="systemd services" icon="server" href="/services-and-templates">
+    Create units from templates with `Restart=always`, optional `MemoryMax=`, `CPUQuota=`, and `User=`.
+  </Card>
+  <Card title="Deploy and rollback" icon="git-branch" href="/deploy-and-rollback">
+    `git pull`, dependency install on lockfile change, build, restart. Roll back to the previous commit.
+  </Card>
+  <Card title="Failure alerts" icon="bell" href="/alerts">
+    `OnFailure=` hooks that post to Discord, Telegram, ntfy, or a JSON webhook.
+  </Card>
+  <Card title="Backups" icon="archive" href="/backups">
+    `systemd` timers that archive `.env` files and SQLite databases.
+  </Card>
+  <Card title="Domains and remote access" icon="globe" href="/domains-and-remote-access">
+    Optional Caddy routes, plus passive Tailscale and `cloudflared` detection.
+  </Card>
+  <Card title="Security" icon="shield" href="/security">
+    `scrypt` sessions, same-origin checks, and input guards before every service, Git, and file operation.
+  </Card>
+</Columns>
+
+## Screenshots
+
+<Tabs>
+  <Tab title="Projects">
+    <Frame>
+      <img src="/projects-list.png" alt="Projects list" />
+    </Frame>
+  </Tab>
+  <Tab title="Terminal">
+    <Frame>
+      <img src="/projects-terminal.png" alt="Live deploy and journal terminal" />
+    </Frame>
+  </Tab>
+  <Tab title="Server info">
+    <Frame>
+      <img src="/server-info.png" alt="Server info page" />
+    </Frame>
+  </Tab>
+  <Tab title="Settings">
+    <Frame>
+      <img src="/settings.png" alt="Settings page" />
+    </Frame>
+  </Tab>
+</Tabs>
+
+## Stack
+
+- **Backend:** Node.js, Express 5, TypeScript, SQLite (Knex), `ws`, native `crypto.scrypt`, `systemctl`, and `journalctl`.
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide icons.
+
+AerosPanel is released under the [MIT License](https://github.com/DevModee/Aeros-Panel/blob/main/LICENSE).
