@@ -1,0 +1,87 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "maple",
+  "name": "AerosPanel",
+  "description": "A lightweight control panel to self-host apps on an old PC with native systemd, without Docker.",
+  "colors": {
+    "primary": "#0087cc",
+    "light": "#00a8ff",
+    "dark": "#0087cc"
+  },
+  "appearance": {
+    "default": "dark"
+  },
+  "background": {
+    "color": {
+      "light": "#fafafa",
+      "dark": "#050505"
+    }
+  },
+  "logo": {
+    "light": "/images/logo-light.svg",
+    "dark": "/images/logo-dark.svg",
+    "href": "https://github.com/DevModee/Aeros-Panel"
+  },
+  "favicon": "/images/logo.webp",
+  "icons": {
+    "library": "lucide"
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Releases",
+        "href": "https://github.com/DevModee/Aeros-Panel/releases"
+      }
+    ],
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/DevModee/Aeros-Panel"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting started",
+            "pages": ["introduction", "installation", "local-development"]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "services-and-templates",
+              "deploy-and-rollback",
+              "env-editor",
+              "alerts",
+              "backups",
+              "domains-and-remote-access"
+            ]
+          },
+          {
+            "group": "Security and operations",
+            "pages": ["security", "troubleshooting"]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "groups": [
+          {
+            "group": "API reference",
+            "pages": ["api/overview", "api/endpoints", "api/public-status", "api/webhooks"]
+          }
+        ]
+      }
+    ]
+  },
+  "contextual": {
+    "options": ["copy", "view"]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/DevModee/Aeros-Panel",
+      "website": "https://www.matiasgs.com"
+    }
+  }
+}
