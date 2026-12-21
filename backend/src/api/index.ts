@@ -17,11 +17,13 @@ import {
 } from '../system/systemd';
 import {
     PROJECT_TEMPLATES,
+    generateOpenRCScript,
     generateSystemdUnit,
     getTemplateById,
     validateWorkDir,
     type TemplateId
 } from '../system/templates';
+import { isOpenRC } from '../system/init';
 import { validateGitBranch, validateRepositoryUrl } from '../system/git';
 import { deployProject, getDeploymentAction, isDeployRunning, rollbackProject, validateGitCommit } from '../system/deploy';
 import { getRemoteAccessInfo, invalidateRemoteAccessInfo } from '../system/remote';
@@ -47,7 +49,19 @@ import {
     validateAlertWebhook
 } from '../system/alerts';
 import { db } from '../database/db';
-import { getAlertSettings, getPublicStatusConfig, updateAlertSettings, updatePublicStatusConfig } from '../database/settings';
+import {
+    getAlertSettings,
+    getAppMonitorConfig,
+    getPublicStatusConfig,
+    updateAlertSettings,
+    updateAppMonitorConfig,
+    updatePublicStatusConfig
+} from '../database/settings';
+import {
+    collectAppMonitorSnapshot,
+    sanitizeMonitorConfig,
+    writeBackupOverride
+} from '../system/appMonitor';
 import { authRouter } from './auth';
 import { publicStatusRouter, invalidatePublicStatusCache } from './publicStatus';
 import { webhooksRouter } from './webhooks';
@@ -205,7 +219,8 @@ apiRouter.post('/templates/preview', (req, res) => {
             cpu_quota
         } = req.body || {};
 
-        const result = generateSystemdUnit({
+        const generator = isOpenRC() ? generateOpenRCScript : generateSystemdUnit;
+        const result = generator({
             name: String(name),
             serviceName: String(service_name),
             template: String(template) as TemplateId,
@@ -291,7 +306,8 @@ apiRouter.post('/projects', async (req, res) => {
                 repository = validateRepositoryUrl(rawRepository);
             }
             branch = validateGitBranch(rawBranch);
-            const generated = generateSystemdUnit({
+            const generator = isOpenRC() ? generateOpenRCScript : generateSystemdUnit;
+            const generated = generator({
                 name,
                 serviceName: serviceNameRaw,
                 template: tpl.id,
@@ -325,7 +341,9 @@ apiRouter.post('/projects', async (req, res) => {
 
         let unitResult: { installed: boolean; unitPath: string; warning?: string } = {
             installed: false,
-            unitPath: `/etc/systemd/system/${config.serviceName}.service`
+            unitPath: isOpenRC()
+                ? `/etc/init.d/${config.serviceName}`
+                : `/etc/systemd/system/${config.serviceName}.service`
         };
 
         if (createUnit) {
@@ -502,6 +520,67 @@ apiRouter.get('/caddy/status', async (_req, res) => {
     try {
         const info = await detectCaddy();
         res.json(info);
+    } catch (error: any) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// On-demand App Health & Fallback Monitor endpoints (zero background polling)
+apiRouter.get('/monitor/config', async (_req, res) => {
+    try {
+        const config = await getAppMonitorConfig();
+        res.json(config);
+    } catch (error: any) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+apiRouter.put('/monitor/config', async (req, res) => {
+    try {
+        const sanitized = sanitizeMonitorConfig(req.body || {});
+        const saved = await updateAppMonitorConfig(sanitized);
+        res.json(saved);
+    } catch (error: any) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+apiRouter.get('/monitor/status', async (_req, res) => {
+    try {
+        const config = await getAppMonitorConfig();
+        const snapshot = await collectAppMonitorSnapshot(config);
+        res.json(snapshot);
+    } catch (error: any) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+apiRouter.post('/monitor/backup-override', async (req, res) => {
+    try {
+        const config = await getAppMonitorConfig();
+        if (!config.backupDir) {
+            res.status(400).json({ error: 'Backup directory is not configured' });
+            return;
+        }
+        const forced = Boolean(req.body?.forced);
+        const reason = typeof req.body?.reason === 'string' ? req.body.reason : undefined;
+        const result = await writeBackupOverride(config.backupDir, forced, reason);
+        res.json(result);
+    } catch (error: any) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+apiRouter.post('/monitor/snapshot-now', async (_req, res) => {
+    try {
+        const config = await getAppMonitorConfig();
+        if (!config.snapshotServiceName) {
+            res.status(400).json({ error: 'Snapshot service is not configured' });
+            return;
+        }
+        assertManageableServiceName(config.snapshotServiceName);
+        await startService(config.snapshotServiceName);
+        res.json({ ok: true });
     } catch (error: any) {
         res.status(500).json({ error: error.message });
     }
@@ -796,6 +875,67 @@ apiRouter.get('/system/info', async (_req, res) => {
             remoteAccess
         };
         res.json(info);
+    } catch (error: any) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// On-demand App Health & Fallback Monitor endpoints (zero background polling)
+apiRouter.get('/monitor/config', async (_req, res) => {
+    try {
+        const config = await getAppMonitorConfig();
+        res.json(config);
+    } catch (error: any) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+apiRouter.put('/monitor/config', async (req, res) => {
+    try {
+        const sanitized = sanitizeMonitorConfig(req.body || {});
+        const saved = await updateAppMonitorConfig(sanitized);
+        res.json(saved);
+    } catch (error: any) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+apiRouter.get('/monitor/status', async (_req, res) => {
+    try {
+        const config = await getAppMonitorConfig();
+        const snapshot = await collectAppMonitorSnapshot(config);
+        res.json(snapshot);
+    } catch (error: any) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+apiRouter.post('/monitor/backup-override', async (req, res) => {
+    try {
+        const config = await getAppMonitorConfig();
+        if (!config.backupDir) {
+            res.status(400).json({ error: 'Backup directory is not configured' });
+            return;
+        }
+        const forced = Boolean(req.body?.forced);
+        const reason = typeof req.body?.reason === 'string' ? req.body.reason : undefined;
+        const result = await writeBackupOverride(config.backupDir, forced, reason);
+        res.json(result);
+    } catch (error: any) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+apiRouter.post('/monitor/snapshot-now', async (_req, res) => {
+    try {
+        const config = await getAppMonitorConfig();
+        if (!config.snapshotServiceName) {
+            res.status(400).json({ error: 'Snapshot service is not configured' });
+            return;
+        }
+        assertManageableServiceName(config.snapshotServiceName);
+        await startService(config.snapshotServiceName);
+        res.json({ ok: true });
     } catch (error: any) {
         res.status(500).json({ error: error.message });
     }
