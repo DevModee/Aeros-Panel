@@ -3,6 +3,7 @@ import { Activity } from 'lucide-react';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { Projects } from './pages/Projects';
+import { Monitor } from './pages/Monitor';
 import { Settings } from './pages/Settings';
 import { ServerInfo } from './pages/ServerInfo';
 import { Login, type AuthUser } from './pages/Login';
@@ -85,6 +86,8 @@ function App() {
         return <Dashboard onNavigate={setCurrentPath} />;
       case 'projects':
         return <Projects />;
+      case 'monitor':
+        return <Monitor />;
       case 'server':
         return <ServerInfo />;
       case 'settings':

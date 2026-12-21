@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Terminal, Server, FolderGit2, Power, Settings as SettingsIcon, Menu, X } from 'lucide-react';
+import { Terminal, Server, FolderGit2, Power, Settings as SettingsIcon, Menu, X, Activity } from 'lucide-react';
 import type { AuthUser } from '../pages/Login';
 
 interface LayoutProps {
@@ -16,6 +16,7 @@ export function Layout({ children, currentPath, onNavigate, user, onLogout }: La
     const navItems = [
         { id: 'dashboard', label: 'DASHBOARD', icon: <Terminal size={18} /> },
         { id: 'projects', label: 'PROJECTS', icon: <FolderGit2 size={18} /> },
+        { id: 'monitor', label: 'MONITOR', icon: <Activity size={18} /> },
         { id: 'server', label: 'SERVER_INFO', icon: <Server size={18} /> },
         { id: 'settings', label: 'SETTINGS', icon: <SettingsIcon size={18} /> },
     ];
