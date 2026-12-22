@@ -25,7 +25,7 @@ It runs as a single Node.js process on Debian/Ubuntu and talks directly to Linux
 
 | Feature | **AerosPanel (measured)** | Docker + Portainer | Coolify | Pterodactyl |
 | :--- | :--- | :--- | :--- | :--- |
-| **Idle RAM** | **27.1 MB** cgroup (`~61 MB` total RSS, 1 process) | ~250–450 MB (`dockerd` + container) | ~1.5–2.5 GB+ (Docker + DB + proxy) | ~600 MB–1.2 GB (Panel + Wings + DB + Redis) |
+| **Idle RAM** | **15.3-20.4 MB** cgroup (`v2.3.0`, 1 process) | ~250-450 MB (`dockerd` + container) | ~1.5-2.5 GB+ (Docker + DB + proxy) | ~600 MB-1.2 GB (Panel + Wings + DB + Redis) |
 | **Docker Required** | **No (Zero Docker)** | Yes | Yes | Yes |
 | **Background Polling Daemons** | **None (on-demand only)** | Yes | Yes | Yes |
 | **Native `systemd` Services** | **Yes (1-click templates)** | No | No | No |
@@ -33,7 +33,7 @@ It runs as a single Node.js process on Debian/Ubuntu and talks directly to Linux
 | **1-Click Git Deploy + Live Logs** | **Yes (WebSocket terminal)** | Manual / GitOps add-on | Yes | Manual |
 | **Ideal Hardware** | **Old Celeron, 2–4 GB RAM laptop, small VPS** | Mid-range homelab | 4+ GB RAM VPS | Dedicated game server |
 
-> **Real measurement:** Tested on an **Intel Celeron N3060 @ 1.60GHz** (4 GB RAM, Debian 13 trixie, Node.js v20, managing 8 `systemd` services): `systemctl status aeros-panel` reports **27.1 MB** idle cgroup memory (peak **34.7 MB**, 11 tasks, 1 process), `RssAnon` **17.8 MB**, and `ps` total RSS **61 MB** (including shared Node binary pages). Verify on your own machine anytime with `systemctl status aeros-panel`.
+> **Real measurement (`v2.3.0`):** Tested on an **Intel Celeron N3060 @ 1.60GHz** (4 GB RAM, Debian 13 trixie): idle cgroup memory measured at **15.3-20.4 MB** (**16.0 MB** post-verification), with `56/58` backend tests passing on-device (`0` failures, `2` non-Linux tests skipped). Earlier `v2.0` baseline on the same host with 8 managed `systemd` services measured **27.1 MB** cgroup idle (`RssAnon` **17.8 MB**, `ps` total RSS **61 MB**). Verify on your own machine anytime with `systemctl status aeros-panel`.
 
 ---
 
