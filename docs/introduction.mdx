@@ -26,15 +26,16 @@ AerosPanel runs no background polling daemons. Telemetry, service status, and re
 
 ## Measured footprint
 
-Measured on an Intel Celeron N3060 @ 1.60 GHz with 4 GB RAM, Debian 13 (trixie), Node.js v20, managing 8 `systemd` services:
+Measured with `v2.3.0` on an Intel Celeron N3060 @ 1.60 GHz with 4 GB RAM, Debian 13 (trixie):
 
 | Metric | Value |
 | :--- | :--- |
-| Idle cgroup memory (`systemctl status aeros-panel`) | **27.1 MB** (peak 34.7 MB) |
-| `RssAnon` | 17.8 MB |
-| Total RSS from `ps` (includes shared Node binary pages) | ~61 MB |
-| Processes | 1 (11 tasks) |
+| Idle cgroup memory (`systemctl status aeros-panel`) | **15.3-20.4 MB** (16.0 MB post-verification) |
+| Backend tests on-device | 56/58 passing (0 failures, 2 non-Linux tests skipped) |
+| Processes | 1 |
 | Docker | Not used |
+
+The earlier `v2.0` baseline on the same host, managing 8 `systemd` services, measured 27.1 MB cgroup idle (`RssAnon` 17.8 MB, `ps` total RSS 61 MB).
 
 Check it on your own machine at any time:
 
@@ -46,7 +47,7 @@ systemctl status aeros-panel
 
 | | AerosPanel (measured) | Docker + Portainer | Coolify | Pterodactyl |
 | :--- | :--- | :--- | :--- | :--- |
-| Idle RAM | 27.1 MB cgroup (~61 MB total RSS, 1 process) | ~250 to 450 MB (`dockerd` + container) | ~1.5 to 2.5 GB+ (Docker + DB + proxy) | ~600 MB to 1.2 GB (Panel + Wings + DB + Redis) |
+| Idle RAM | 15.3-20.4 MB cgroup (`v2.3.0`, 1 process) | ~250 to 450 MB (`dockerd` + container) | ~1.5 to 2.5 GB+ (Docker + DB + proxy) | ~600 MB to 1.2 GB (Panel + Wings + DB + Redis) |
 | Docker required | No | Yes | Yes | Yes |
 | Background polling daemons | None, on demand only | Yes | Yes | Yes |
 | Native `systemd` services | Yes, with templates | No | No | No |
