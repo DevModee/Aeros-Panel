@@ -144,7 +144,7 @@ sudo node /opt/aeros-panel/backend/dist/seed.js admin your-new-password
 
 ## First visit without a seeded user
 
-If the database has no users (for example, when you run the backend by hand without `seed.js`), the first visit to the panel opens an **Initial Admin Setup** screen. It backs `POST /api/auth/setup`, which works only while no user exists.
+If the database has no users (for example, when you run the backend by hand without `seed.js`), the first visit to the panel opens an **INITIAL_ADMIN_SETUP** screen. It backs `POST /api/auth/setup`, which works only while no user exists.
 
 ## Uninstall
 
